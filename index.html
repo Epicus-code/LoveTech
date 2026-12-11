@@ -1,0 +1,779 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>LoveTech</title>
+<meta name="claude:search" content="Interactive prototype of LoveTech, an adults-only AI companion platform available in English, German, Korean and Japanese. A dark rose-lit page where you pick a photo-based AI companion, chat with her in a chosen mood, unlock locked voice notes and photo sets with a plan, reserve a companion robot with monthly financing, and command it remotely with safety controls. Similar to Replika or Candy-style companion apps.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+JP:wght@600&family=Noto+Serif+KR:wght@600&display=swap">
+<style>
+/* Layout: sticky bar with language picker; companion tab opens on a two-column hero (copy left, large portrait right), then a portrait picker, chat with mood, and locked teasers.
+   Color: wine-black ground, rose accent with a violet glow, warm text. One committed dark look.
+   Type: Cormorant Garamond italic for headlines (Noto Serif for Japanese and Korean), Inter or Noto Sans for interface text. */
+:root {
+  color-scheme: dark;
+  --bg: #0b0609; --surface: #160c11; --surface-2: #21111a; --fg: #f7ecef; --muted: #b79ca6;
+  --line: #3a1f2b; --accent: #ff3f86; --accent-2: #8b3dff; --accent-fg: #170309; --accent-soft: #3a1426;
+  --warn: #f0b95a; --warn-soft: #33260e; --stop: #ef6a55; --stop-fg: #2a0c05; --ok: #5ccf8a;
+  --bubble-me: #ff3f86; --bubble-me-fg: #170309; --bubble-kin: #261420;
+  --font-head: "Cormorant Garamond", "Iowan Old Style", Georgia, serif; --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+html[lang="ja"] { --font-head: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif; --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif; }
+html[lang="ko"] { --font-head: "Noto Serif KR", "Batang", serif; --font-body: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+html[lang="ja"] h1, html[lang="ja"] h2, html[lang="ko"] h1, html[lang="ko"] h2, html[lang="ja"] .lock .cap b, html[lang="ko"] .lock .cap b { font-style: normal; letter-spacing: 0; }
+html[lang="ja"] h1, html[lang="ko"] h1 { font-size: clamp(2.1rem, 5vw, 3.6rem); line-height: 1.25; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 56px; background-image: radial-gradient(900px 500px at 85% -5%, rgba(139,61,255,.18), transparent 60%), radial-gradient(800px 500px at 10% 0%, rgba(255,63,134,.14), transparent 60%); background-repeat: no-repeat; }
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.1; margin: 0; text-wrap: balance; font-weight: 600; }
+h1 { font-size: clamp(2.6rem, 6vw, 4.6rem); font-style: italic; letter-spacing: -.01em; }
+h2 { font-size: 2rem; font-style: italic; } h3 { font-size: 1.3rem; }
+p { margin: 0; }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: rgba(11,6,9,.86); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; padding-block: 12px; }
+.brand { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.7rem; display: flex; align-items: center; gap: 9px; letter-spacing: .01em; }
+.brand svg { width: 28px; height: 28px; }
+.brand em { font-style: italic; color: var(--accent); }
+.bar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+nav { display: flex; gap: 4px; flex-wrap: wrap; }
+nav button { border: 0; background: transparent; color: var(--muted); padding: 8px 14px; border-radius: 99px; font-weight: 500; }
+nav button:hover { color: var(--fg); }
+nav button[aria-current="page"] { background: var(--accent-soft); color: var(--fg); }
+.langsel { width: auto; background: var(--surface-2); border: 1px solid var(--line); color: var(--fg); border-radius: 99px; padding: 7px 12px; font: inherit; font-size: 13px; }
+.proto { color: var(--muted); font-size: 12px; padding: 8px 0 0; }
+main { padding-top: 22px; }
+.view[hidden] { display: none; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.live { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(92,207,138,.6); animation: pulse 2s infinite; display: inline-block; }
+@keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(92,207,138,0); } 100% { box-shadow: 0 0 0 0 rgba(92,207,138,0); } }
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 36px; align-items: center; padding-block: 18px 34px; }
+.hero-copy { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.hero-copy .lead { font-size: 1.1rem; color: #e4cdd5; max-width: 46ch; }
+.fine { font-size: 12px; color: var(--muted); }
+.hero-pic { position: relative; justify-self: center; width: 100%; max-width: 460px; }
+.hero-pic::before { content: ""; position: absolute; inset: -6% -8%; background: radial-gradient(closest-side, rgba(255,63,134,.5), rgba(139,61,255,.22) 60%, transparent 75%); filter: blur(28px); z-index: 0; }
+.frame { position: relative; z-index: 1; border-radius: 26px; overflow: hidden; aspect-ratio: 5 / 6; border: 1px solid rgba(255,120,170,.45); box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 6px rgba(255,63,134,.06); background: var(--surface-2); }
+.frame img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+.frame::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(11,6,9,.75), transparent 38%); pointer-events: none; }
+.tease { position: absolute; z-index: 2; left: -4%; bottom: 7%; max-width: 78%; background: rgba(23,8,16,.82); border: 1px solid rgba(255,120,170,.4); backdrop-filter: blur(8px); padding: 11px 15px; border-radius: 16px 16px 16px 4px; font-size: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.45); transition: opacity .35s ease; }
+.tease.fade { opacity: 0; }
+.tease small { display: block; color: var(--accent); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 2px; font-weight: 600; }
+.sechead { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; margin: 12px 0 4px; }
+.sub { color: var(--muted); margin-top: 6px; }
+.pick-row { display: flex; gap: 14px; overflow-x: auto; padding: 10px 6px 18px; scroll-snap-type: x proximity; }
+.cc { flex: 0 0 190px; position: relative; scroll-snap-align: start; border: 1px solid var(--line); background: var(--surface); border-radius: 18px; padding: 0; overflow: hidden; color: var(--fg); text-align: left; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.cc img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: center top; }
+.cc::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(11,6,9,.92) 4%, transparent 58%); pointer-events: none; }
+.cc .meta { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 12px; }
+.cc b { display: block; font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 1.5rem; line-height: 1.1; }
+.cc span { display: block; font-size: 11.5px; line-height: 1.4; color: #dcc3cb; margin-top: 3px; }
+.cc .on { position: absolute; z-index: 2; top: 10px; right: 10px; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; background: rgba(11,6,9,.7); border-radius: 99px; padding: 3px 8px 3px 7px; display: flex; align-items: center; gap: 5px; }
+.cc .on i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.cc:hover { transform: translateY(-4px); border-color: var(--accent); }
+.cc[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 12px 40px rgba(255,63,134,.3); }
+.grid2 { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 8px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+label { font-weight: 500; font-size: 13px; display: block; margin-bottom: 4px; }
+input[type="text"], select { width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.btn { border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); border-radius: 99px; padding: 9px 16px; font-weight: 500; transition: filter .15s ease, background .15s ease; }
+.btn:hover { background: #2c1622; }
+.btn.primary { background: linear-gradient(135deg, var(--accent), #ff6a5c); color: var(--accent-fg); border-color: transparent; font-weight: 600; box-shadow: 0 8px 26px rgba(255,63,134,.38); }
+.btn.primary:hover { filter: brightness(1.1); }
+.btn.ghost { background: transparent; border-color: rgba(255,120,170,.5); }
+.btn.big { padding: 13px 24px; font-size: 1rem; }
+.btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.btn.stop { background: var(--stop); color: var(--stop-fg); border-color: var(--stop); font-weight: 600; border-radius: 10px; }
+.moods { display: flex; gap: 6px; flex-wrap: wrap; }
+.mood { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 99px; padding: 6px 13px; font-size: 13px; }
+.mood[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); border-color: var(--accent); }
+.chat { display: flex; flex-direction: column; height: 560px; padding: 0; overflow: hidden; scroll-margin-top: 80px; }
+.chat-head { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.who { display: flex; align-items: center; gap: 10px; }
+.av { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: center 12%; flex: none; background: var(--surface-2); border: 1.5px solid var(--accent); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; margin-right: 6px; }
+.log { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.msg { max-width: 80%; padding: 10px 14px; border-radius: 16px; overflow-wrap: anywhere; }
+.msg.kin { background: var(--bubble-kin); border-bottom-left-radius: 4px; }
+.msg.me { background: var(--bubble-me); color: var(--bubble-me-fg); align-self: flex-end; border-bottom-right-radius: 4px; font-weight: 500; }
+.kinrow { display: flex; gap: 8px; align-items: flex-end; align-self: flex-start; max-width: 92%; }
+.kinrow .av { width: 28px; height: 28px; border-width: 1px; }
+.kinrow .msg { max-width: 100%; }
+.typing { display: inline-flex; gap: 4px; padding: 3px 0; }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: bob 1s infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes bob { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
+.composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+.composer input { flex: 1; min-width: 0; border-radius: 99px; }
+.locked { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 14px; }
+.lock { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); aspect-ratio: 4 / 3; background: var(--surface); padding: 0; color: var(--fg); text-align: left; }
+.lock img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 15%; filter: blur(16px) brightness(.7) saturate(1.2); transform: scale(1.15); transition: filter .4s ease; }
+.lock.open img { filter: none; transform: none; }
+.lock .cap { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: 14px; background: linear-gradient(to top, rgba(11,6,9,.85), transparent 60%); }
+.lock .cap b { font-family: var(--font-head); font-style: italic; font-size: 1.35rem; font-weight: 600; }
+.lock .cap span { font-size: 12.5px; color: #dcc3cb; }
+.lock .ic { position: absolute; top: 12px; left: 12px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(11,6,9,.7); border: 1px solid rgba(255,120,170,.5); }
+.lock .ic svg { width: 16px; height: 16px; }
+.lock:hover { border-color: var(--accent); }
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 18px; }
+.plan { display: flex; flex-direction: column; gap: 12px; }
+.plan.current { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), 0 10px 40px rgba(255,63,134,.18); }
+.price { font-family: "Cormorant Garamond", Georgia, serif; font-size: 2.4rem; font-weight: 600; line-height: 1; }
+.price small { font-family: var(--font-body); font-size: .8rem; font-weight: 500; color: var(--muted); }
+.plan ul { margin: 0; padding-left: 18px; color: #d9c0c8; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+.tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 99px; background: var(--accent-soft); color: #ffb3cf; letter-spacing: .04em; }
+.robots { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-top: 18px; }
+.robot { display: flex; flex-direction: column; gap: 12px; }
+.robot.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.robot svg { width: 100%; height: 160px; background: radial-gradient(closest-side, #3a1426, var(--surface-2)); border-radius: 12px; }
+.specs { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: 14px; }
+.specs dt { color: var(--muted); } .specs dd { margin: 0; }
+.order { margin-top: 18px; display: grid; gap: 12px; }
+.status { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.stat { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.stat b { display: block; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.cmds { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.rlog { background: var(--bg); border-radius: 12px; padding: 12px; height: 200px; overflow-y: auto; font-size: 13px; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; gap: 4px; }
+.rlog .t { color: var(--muted); margin-right: 8px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row > * { min-width: 0; }
+.note { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: 14px; margin: 0; }
+.check input { margin-top: 3px; accent-color: var(--accent); }
+.rhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rhead .av { width: 52px; height: 52px; }
+.gate { position: fixed; inset: 0; z-index: 50; background: radial-gradient(700px 500px at 50% 20%, #3a1230, var(--bg)); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.gate[hidden] { display: none; }
+.gate .panel { max-width: 460px; width: 100%; background: rgba(22,12,17,.9); }
+.gate h2 { font-size: 2.2rem; }
+.gate .gtop { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.rhero { padding-block: 6px 28px; }
+.robot .pic { position: relative; border-radius: 14px; overflow: hidden; aspect-ratio: 4 / 5; background: var(--surface-2); }
+.robot .pic img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block; transition: transform .6s ease; }
+.robot:hover .pic img { transform: scale(1.04); }
+.robot .pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(11,6,9,.7), transparent 45%); pointer-events: none; }
+.robot .pic .tag { position: absolute; z-index: 2; left: 12px; bottom: 12px; background: rgba(11,6,9,.72); color: #ffd0e2; }
+.feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 8px; }
+.feat { background: linear-gradient(160deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+.feat h3 { margin-bottom: 6px; color: #ffc2d8; }
+.feat p { color: var(--muted); font-size: 14px; }
+@media (max-width: 820px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 26px; } .hero-pic { max-width: 380px; } .tease { left: 2%; } .grid2 { grid-template-columns: minmax(0, 1fr); } .chat { height: 500px; } .msg { max-width: 92%; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; animation: none !important; } }
+</style>
+
+<div class="gate" id="gate">
+  <div class="panel stack" role="dialog" aria-labelledby="gt">
+    <div class="gtop">
+      <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28C6 20 3 14 3 10a6.5 6.5 0 0 1 13-1 6.5 6.5 0 0 1 13 1c0 4-3 10-13 18z" fill="none" stroke="var(--accent)" stroke-width="2"/><circle cx="16" cy="14" r="2.6" fill="var(--accent)"/></svg><span>Love<em>Tech</em></span></div>
+      <select class="langsel" aria-label="Language"><option value="en">English</option><option value="de">Deutsch</option><option value="ko">한국어</option><option value="ja">日本語</option></select>
+    </div>
+    <h2 id="gt" data-i="gate_title">Adults only</h2>
+    <p class="sub" data-i="gate_body"></p>
+    <label class="check" for="age18"><input type="checkbox" id="age18"> <span data-i="gate_check"></span></label>
+    <div class="row"><button class="btn primary" id="enter" disabled data-i="gate_enter"></button><a class="btn" href="https://www.google.com" style="text-decoration:none" data-i="gate_leave"></a></div>
+  </div>
+</div>
+
+<header class="bar">
+  <div class="wrap">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28C6 20 3 14 3 10a6.5 6.5 0 0 1 13-1 6.5 6.5 0 0 1 13 1c0 4-3 10-13 18z" fill="none" stroke="var(--accent)" stroke-width="2"/><circle cx="16" cy="14" r="2.6" fill="var(--accent)"/></svg><span>Love<em>Tech</em></span></div>
+    <div class="bar-right">
+      <nav aria-label="Sections">
+        <button data-tab="companion" aria-current="page" data-i="nav_comp"></button>
+        <button data-tab="plans" data-i="nav_plans"></button>
+        <button data-tab="robots" data-i="nav_robots"></button>
+        <button data-tab="remote" data-i="nav_remote"></button>
+      </nav>
+      <select class="langsel" aria-label="Language"><option value="en">English</option><option value="de">Deutsch</option><option value="ko">한국어</option><option value="ja">日本語</option></select>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+<p class="proto" data-i="proto"></p>
+
+<section class="view" id="v-companion">
+  <div class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow"><i class="live"></i><span data-i="online_now"></span></span>
+      <h1 id="hh"></h1>
+      <p class="lead" id="hsub"></p>
+      <div class="row"><button class="btn primary big" id="sayhi" data-i="btn_hello"></button><button class="btn ghost big" data-go="plans" data-i="btn_unlock"></button></div>
+      <p class="fine" data-i="fine"></p>
+    </div>
+    <div class="hero-pic">
+      <div class="frame"><img id="himg" alt=""></div>
+      <div class="tease" id="tease"><small id="tname"></small><span id="ttext"></span></div>
+    </div>
+  </div>
+
+  <div class="sechead"><div><h2 data-i="pick_h"></h2><p class="sub" data-i="pick_sub"></p></div></div>
+  <div class="pick-row" id="pickrow" role="radiogroup"></div>
+
+  <div class="grid2">
+    <div class="panel stack">
+      <h3 data-i="mood_h"></h3>
+      <div class="moods" id="moods"></div>
+      <div><label for="pname" data-i="lbl_name"></label><input type="text" id="pname" maxlength="20"></div>
+      <div><label for="warmth" data-i="lbl_warm"></label><input type="range" id="warmth" min="0" max="100" value="70"></div>
+      <div><label for="humor" data-i="lbl_tease"></label><input type="range" id="humor" min="0" max="100" value="50"></div>
+      <div><label for="curious" data-i="lbl_cur"></label><input type="range" id="curious" min="0" max="100" value="60"></div>
+      <p class="sub" id="planline"></p>
+    </div>
+    <div class="panel chat" id="chatpanel">
+      <div class="chat-head"><div class="who"><img class="av" id="hav" alt=""><div><span class="dot"></span><b id="cname"></b></div></div><span class="tag" id="ctag"></span></div>
+      <div class="log" id="chatlog" aria-live="polite"></div>
+      <form class="composer" id="cform"><input type="text" id="cin" data-ip="composer_ph" aria-label="Message" autocomplete="off"><button class="btn primary" type="submit" data-i="send"></button></form>
+    </div>
+  </div>
+
+  <div class="sechead" style="margin-top:34px"><div><h2 data-i="priv_h"></h2><p class="sub" id="lockline"></p></div></div>
+  <div class="locked" id="locked-grid"></div>
+</section>
+
+<section class="view" id="v-plans" hidden>
+  <h2 data-i="plans_h"></h2>
+  <p class="sub" data-i="plans_sub"></p>
+  <div class="plans" id="planlist"></div>
+</section>
+
+<section class="view" id="v-robots" hidden>
+  <div class="hero rhero">
+    <div class="hero-copy">
+      <span class="eyebrow" data-i="rb_eyebrow"></span>
+      <h1 data-i="rb_h"></h1>
+      <p class="lead" data-i="rb_sub"></p>
+      <div class="row"><button class="btn primary big" id="seemodels" data-i="rb_cta"></button></div>
+      <p class="fine" data-i="fine"></p>
+    </div>
+    <div class="hero-pic">
+      <div class="frame"><img src="img/robot-full.jpg" alt=""></div>
+    </div>
+  </div>
+  <div class="feats">
+    <div class="feat"><h3 data-i="ft1_t"></h3><p data-i="ft1_b"></p></div>
+    <div class="feat"><h3 data-i="ft2_t"></h3><p data-i="ft2_b"></p></div>
+    <div class="feat"><h3 data-i="ft3_t"></h3><p data-i="ft3_b"></p></div>
+  </div>
+  <div class="sechead" style="margin-top:30px"><div><h2 data-i="robots_h"></h2><p class="sub" data-i="robots_sub"></p></div></div>
+  <div class="robots" id="robotlist"></div>
+  <div class="panel order" id="order">
+    <h3 data-i="res_h"></h3>
+    <p id="ordersum" class="sub"></p>
+    <div class="row" style="align-items:flex-end">
+      <div style="flex:1 1 180px"><label for="months" data-i="term_lbl"></label>
+        <select id="months"></select></div>
+      <button class="btn primary" id="place" disabled data-i="place"></button>
+    </div>
+    <p class="note" data-i="ship"></p>
+  </div>
+</section>
+
+<section class="view" id="v-remote" hidden>
+  <div id="locked" class="panel stack">
+    <h2 data-i="rem_h"></h2>
+    <p class="sub" data-i="rem_sub"></p>
+    <div class="row"><button class="btn primary" id="pair" data-i="link_demo"></button><button class="btn" data-go="robots" data-i="browse"></button></div>
+  </div>
+  <div id="panelwrap" hidden class="stack">
+    <div class="rhead">
+      <div class="who"><img class="av" id="rav" alt=""><div><h2 id="rname" style="font-size:1.6rem"></h2><p class="sub" id="rsub" style="margin:0" data-i="linked"></p></div></div>
+      <button class="btn stop" id="estop" data-i="estop"></button>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="panel stack">
+        <h3 data-i="cmd_h"></h3>
+        <div class="cmds" id="cmds"></div>
+        <div><label for="moveto" data-i="moveto"></label>
+          <div class="row"><select id="moveto" style="flex:1 1 140px"></select><button class="btn" id="go" data-i="go"></button></div></div>
+        <div><label for="say" data-i="say_lbl"></label>
+          <div class="row"><input type="text" id="say" data-ip="say_ph" style="flex:1 1 160px"><button class="btn" id="saybtn" data-i="speak"></button></div></div>
+        <p class="note" id="nomove" hidden data-i="nomove"></p>
+      </div>
+      <div class="panel stack">
+        <h3 data-i="safe_h"></h3>
+        <label class="check" for="sConfirm"><input type="checkbox" id="sConfirm" checked> <span data-i="s_confirm"></span></label>
+        <label class="check" for="sCam"><input type="checkbox" id="sCam"> <span data-i="s_cam"></span></label>
+        <label class="check" for="sHouse"><input type="checkbox" id="sHouse" checked> <span data-i="s_house"></span></label>
+        <p class="sub" data-i="s_note"></p>
+        <button class="btn" id="resume" hidden data-i="resume"></button>
+      </div>
+    </div>
+    <div class="panel stack">
+      <h3 data-i="act_h"></h3>
+      <div class="rlog" id="rlog" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+var $ = function (s) { return document.querySelector(s); };
+var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+/* ---------- translations: [English, German, Korean, Japanese] ---------- */
+var LI = { en: 0, de: 1, ko: 2, ja: 3 };
+var STR = {
+  gate_title: ['Adults only', 'Nur für Erwachsene', '성인 전용', '成人専用'],
+  gate_body: ['LoveTech offers adult companion products with mature themes. You must be 18 or older to enter. A live service would also verify your age with an ID or a third-party check.', 'LoveTech bietet Begleitprodukte für Erwachsene mit reifen Themen. Du musst mindestens 18 Jahre alt sein. Ein echter Dienst würde dein Alter zusätzlich per Ausweis oder über einen Drittanbieter prüfen.', 'LoveTech는 성인 주제를 다루는 성인용 컴패니언 서비스입니다. 입장하려면 만 18세 이상이어야 합니다. 실제 서비스에서는 신분증이나 외부 인증으로 연령도 추가 확인합니다.', 'LoveTechは大人向けのテーマを扱う成人向けコンパニオンサービスです。入場には18歳以上である必要があります。実際のサービスでは、身分証明書または外部サービスによる年齢確認も行います。'],
+  gate_check: ['I confirm that I am 18 years or older.', 'Ich bestätige, dass ich mindestens 18 Jahre alt bin.', '저는 만 18세 이상임을 확인합니다.', '私は18歳以上であることを確認します。'],
+  gate_enter: ['Enter', 'Eintreten', '입장', '入場する'],
+  gate_leave: ['Leave', 'Verlassen', '나가기', '退出'],
+  nav_comp: ['Companions', 'Begleiterinnen', '컴패니언', 'コンパニオン'],
+  nav_plans: ['Plans', 'Tarife', '요금제', 'プラン'],
+  nav_robots: ['Robots', 'Roboter', '로봇', 'ロボット'],
+  nav_remote: ['Remote', 'Fernsteuerung', '원격 제어', 'リモート'],
+  proto: ['Prototype for demonstration. Chat, payments and the robot are simulated. Prices are examples. Companions are AI characters, not real people.', 'Prototyp zur Demonstration. Chat, Zahlungen und der Roboter sind simuliert. Preise sind Beispiele. Companions sind KI-Figuren, keine echten Menschen.', '시연용 프로토타입입니다. 채팅, 결제, 로봇은 모두 시뮬레이션이며 가격은 예시입니다. 컴패니언은 AI 캐릭터이며 실제 사람이 아닙니다.', 'デモ用のプロトタイプです。チャット、支払い、ロボットはすべてシミュレーションで、価格は例です。コンパニオンはAIキャラクターで、実在の人物ではありません。'],
+  online_now: ['Online now', 'Jetzt online', '지금 온라인', 'オンライン中'],
+  online: ['Online', 'Online', '온라인', 'オンライン'],
+  hero_h: ['{name} is waiting for you.', '{name} wartet auf dich.', '{name}, 당신을 기다리고 있어요.', '{name}があなたを待っています。'],
+  hero_tail: ['Say hello and see how long she keeps you here.', 'Sag Hallo und sieh, wie lange sie dich hier hält.', '인사를 건네고, 그녀가 당신을 얼마나 오래 붙잡아 두는지 확인해 보세요.', '挨拶してみて。彼女がどれだけあなたを引き留めるか、試してみて。'],
+  btn_hello: ['Say hello', 'Hallo sagen', '인사하기', '挨拶する'],
+  btn_unlock: ['Unlock more of her', 'Mehr von ihr freischalten', '더 많이 알아보기', 'もっと彼女を知る'],
+  fine: ['Companions are AI characters, not real people. Adults 18+ only.', 'Companions sind KI-Figuren, keine echten Menschen. Nur für Personen ab 18.', '컴패니언은 AI 캐릭터이며 실제 사람이 아닙니다. 만 18세 이상만 이용할 수 있습니다.', 'コンパニオンはAIキャラクターで、実在の人物ではありません。18歳以上限定。'],
+  pick_h: ['Who do you want to meet?', 'Wen möchtest du treffen?', '누구를 만나고 싶나요?', '誰に会いたい？'],
+  pick_sub: ['Each one has her own voice, mood and secrets. Choose, then talk.', 'Jede hat ihre eigene Stimme, Stimmung und Geheimnisse. Wähle und sprich mit ihr.', '각자 고유한 목소리와 분위기, 비밀을 가지고 있어요. 선택하고 대화해 보세요.', 'それぞれ自分の声、気分、秘密を持っています。選んで、話しかけてみて。'],
+  mood_h: ['Set the mood', 'Stimmung wählen', '분위기 설정', 'ムードを選ぶ'],
+  mood_sweet: ['Sweet', 'Süß', '다정함', 'スイート'],
+  mood_playful: ['Playful', 'Verspielt', '장난스러움', 'いたずらっぽい'],
+  mood_myst: ['Mysterious', 'Geheimnisvoll', '신비로움', 'ミステリアス'],
+  lbl_name: ['Her name', 'Ihr Name', '이름', '彼女の名前'],
+  lbl_warm: ['Warmth', 'Wärme', '따뜻함', '温かさ'],
+  lbl_tease: ['Teasing', 'Neckerei', '장난기', 'からかい'],
+  lbl_cur: ['Curiosity', 'Neugier', '호기심', '好奇心'],
+  plan_line_free: ['Current plan: {plan}. Upgrade to unlock her voice and private side.', 'Aktueller Tarif: {plan}. Upgrade, um ihre Stimme und ihre private Seite freizuschalten.', '현재 요금제: {plan}. 업그레이드하면 그녀의 목소리와 프라이빗한 면을 열 수 있어요.', '現在のプラン：{plan}。アップグレードすると、彼女の声とプライベートな一面が解放されます。'],
+  plan_line_paid: ['Current plan: {plan} at {price} a month.', 'Aktueller Tarif: {plan} für {price} im Monat.', '현재 요금제: {plan}, 월 {price}.', '現在のプラン：{plan}（月額{price}）。'],
+  ctag: ['{plan} plan', 'Tarif {plan}', '{plan} 요금제', '{plan}プラン'],
+  composer_ph: ['Whisper something to her', 'Flüstere ihr etwas zu', '그녀에게 속삭여 보세요', '彼女にそっと囁いてみて'],
+  send: ['Send', 'Senden', '보내기', '送信'],
+  priv_h: ['Her private side', 'Ihre private Seite', '그녀의 프라이빗한 면', '彼女のプライベートな一面'],
+  priv_sub: ['There is more {name} only shares with people she trusts.', 'Es gibt mehr, das {name} nur mit Menschen teilt, denen sie vertraut.', '{name}에게는 믿는 사람에게만 보여주는 모습이 더 있어요.', '{name}には、信頼する人にしか見せない顔がもっとあります。'],
+  lk_voice: ['A voice note', 'Eine Sprachnachricht', '음성 메시지', 'ボイスメッセージ'],
+  lk_voice_meta: ['0:14', '0:14', '0:14', '0:14'],
+  lk_photos: ['Her private photo set', 'Ihr privates Fotoset', '그녀의 프라이빗 포토 세트', '彼女のプライベート写真セット'],
+  lk_photos_meta: ['12 photos', '12 Fotos', '사진 12장', '写真12枚'],
+  lk_late: ['Late-night mode', 'Nachtmodus', '심야 모드', '深夜モード'],
+  lk_late_meta: ['After 11 pm', 'Ab 23 Uhr', '오후 11시 이후', '午後11時以降'],
+  lk_open: ['Unlocked. Tap to open', 'Freigeschaltet. Zum Öffnen tippen', '잠금 해제됨. 눌러서 열기', '解放済み。タップして開く'],
+  lk_unlock: ['unlock with {plan}', 'freischalten mit {plan}', '{plan}로 잠금 해제', '{plan}で解放'],
+  line_voice: ['Sent you a voice note, 0:14. She says: "I could not stop thinking about you, so I am telling you out loud."', 'Hat dir eine Sprachnachricht (0:14) geschickt. Sie sagt: „Ich konnte nicht aufhören, an dich zu denken, also sage ich es dir laut."', '음성 메시지(0:14)를 보냈어요. "네 생각이 멈추질 않아서, 소리 내어 말해 줄게."', 'ボイスメッセージ（0:14）を送りました。「あなたのことが頭から離れなくて、声に出して伝えるね。」'],
+  line_photos: ['Shared her private photo set with you. She asks you to tell her your favorite.', 'Hat ihr privates Fotoset mit dir geteilt. Sie fragt, welches dein Lieblingsbild ist.', '프라이빗 포토 세트를 공유했어요. 가장 마음에 드는 사진이 뭔지 알려 달래요.', 'プライベート写真セットを共有しました。どれが一番好きか教えてほしいそうです。'],
+  line_late: ['Late-night mode is on. She drops her voice and says: "Now we can talk about the things you do not tell anyone."', 'Der Nachtmodus ist an. Sie senkt die Stimme: „Jetzt können wir über das reden, was du sonst niemandem erzählst."', '심야 모드가 켜졌어요. 그녀가 목소리를 낮추며 말해요. "이제 아무에게도 말 못 한 이야기를 해도 돼."', '深夜モードがオンになりました。彼女は声をひそめて言います。「今なら、誰にも言えないことを話せるよ。」'],
+  tz1: ['I was just thinking about you.', 'Ich habe gerade an dich gedacht.', '방금 네 생각하고 있었어.', 'ちょうどあなたのことを考えていたの。'],
+  tz2: ['Come closer. I have something to tell you.', 'Komm näher. Ich muss dir etwas sagen.', '가까이 와. 할 말이 있어.', 'もっと近くに来て。話したいことがあるの。'],
+  tz3: ['You are back. I hoped you would be.', 'Du bist wieder da. Ich habe es gehofft.', '돌아왔구나. 그럴 줄 알았어.', '戻ってきたのね。そうだといいなと思ってた。'],
+  tz4: ['Tell me what kind of night you want.', 'Sag mir, was für eine Nacht du dir wünschst.', '오늘 밤은 어떤 밤이었으면 좋겠어?', '今夜はどんな夜がいい？'],
+  tz5: ['I remember what you said last time.', 'Ich erinnere mich an das, was du letztes Mal gesagt hast.', '지난번에 네가 한 말, 기억하고 있어.', '前に言ってくれたこと、覚えてるよ。'],
+  plans_h: ['Get closer', 'Komm näher', '더 가까워지기', 'もっと近づく'],
+  plans_sub: ['Start free. Add her voice, her memory of you and her private side. The Embodied plan links her to a robot you own.', 'Starte kostenlos. Füge ihre Stimme, ihr Gedächtnis an dich und ihre private Seite hinzu. Der Embodied-Tarif verbindet sie mit einem Roboter, den du besitzt.', '무료로 시작하세요. 그녀의 목소리, 당신에 대한 기억, 프라이빗한 면을 추가할 수 있어요. Embodied 요금제는 보유한 로봇과 그녀를 연결합니다.', '無料で始められます。彼女の声、あなたについての記憶、プライベートな一面を追加できます。Embodiedプランでは、お持ちのロボットと彼女をつなげられます。'],
+  free: ['Free', 'Gratis', '무료', '無料'],
+  per_month: [' / month', ' / Monat', ' / 월', ' / 月'],
+  current: ['Current', 'Aktuell', '현재', '現在'],
+  selected: ['Selected', 'Ausgewählt', '선택됨', '選択中'],
+  choose: ['Choose {plan}', '{plan} wählen', '{plan} 선택', '{plan}を選ぶ'],
+  badge_late: ['Late nights', 'Späte Nächte', '늦은 밤', '夜更かし向け'],
+  pi_spark: ['Text chat|One companion|Memory for the current day', 'Text-Chat|Eine Begleiterin|Gedächtnis für den aktuellen Tag', '텍스트 채팅|컴패니언 1명|당일 기억', 'テキストチャット|コンパニオン1人|その日の記憶'],
+  pi_plus: ['Voice notes from her|Long-term memory of you|Custom personality', 'Sprachnachrichten von ihr|Langzeitgedächtnis an dich|Eigene Persönlichkeit', '그녀의 음성 메시지|당신에 대한 장기 기억|맞춤 성격', '彼女からのボイスメッセージ|あなたについての長期記憶|性格のカスタマイズ'],
+  pi_premier: ['Her private photo sets|Late-night mode|Scheduled check-ins', 'Ihre privaten Fotosets|Nachtmodus|Geplante Check-ins', '프라이빗 포토 세트|심야 모드|예약 안부 메시지', 'プライベート写真セット|深夜モード|予約チェックイン'],
+  pi_embodied: ['Everything in Premier|Link a robot you own|Remote commands and updates', 'Alles aus Premier|Verbinde einen eigenen Roboter|Fernbefehle und Updates', 'Premier의 모든 기능|보유한 로봇 연결|원격 명령 및 업데이트', 'Premierのすべて|お持ちのロボットと連携|リモートコマンドとアップデート'],
+  robots_h: ['Bring her home', 'Hol sie zu dir nach Hause', '그녀를 집으로', '彼女を家に迎える'],
+  robots_sub: ["Each robot connects to the app and shares your companion's personality and memory. Reserve with a deposit and pay the rest monthly.", 'Jeder Roboter verbindet sich mit der App und teilt Persönlichkeit und Gedächtnis deiner Begleiterin. Reserviere mit einer Anzahlung und zahle den Rest monatlich.', '각 로봇은 앱과 연결되어 컴패니언의 성격과 기억을 공유합니다. 보증금으로 예약하고 나머지는 매월 나눠 내세요.', '各ロボットはアプリと連携し、コンパニオンの性格と記憶を共有します。手付金で予約し、残りは毎月お支払いいただけます。'],
+  rb_eyebrow: ['Beyond the screen', 'Jenseits des Bildschirms', '화면 너머로', '画面の向こうへ'],
+  rb_h: ['Close enough to feel.', 'Nah genug, um sie zu spüren.', '느낄 수 있을 만큼 가까이.', '触れられるほど、近くに。'],
+  rb_sub: ['Soft-touch skin, an elastic body and a face that looks back at you. She remembers you in the app and meets you in the room.', 'Weiche Haut, ein elastischer Körper und ein Gesicht, das dich ansieht. In der App erinnert sie sich an dich, im Raum begegnet sie dir.', '부드러운 피부, 탄력 있는 몸, 당신을 바라보는 얼굴. 앱에서는 당신을 기억하고, 방에서는 당신을 맞이합니다.', 'やわらかな肌、しなやかな身体、あなたを見つめ返す顔。アプリではあなたを覚え、部屋ではあなたを迎えます。'],
+  rb_cta: ['See the models', 'Modelle ansehen', '모델 보기', 'モデルを見る'],
+  ft1_t: ['Soft to the touch', 'Weich unter der Hand', '손끝에 닿는 부드러움', '触れるとやわらかい'],
+  ft1_b: ['A flexible, elastic structure with a skin-like finish that gives under your hand.', 'Eine flexible, elastische Struktur mit hautähnlicher Oberfläche, die unter deiner Hand nachgibt.', '손길에 부드럽게 반응하는 탄성 구조와 피부 같은 마감.', '手に沿ってしなやかに沈む、弾力構造と肌のような質感。'],
+  ft2_t: ['She looks back', 'Sie sieht dich an', '그녀가 당신을 바라봐요', '見つめ返す瞳'],
+  ft2_b: ['Eye cameras let her follow you, recognize you and hold your gaze.', 'Augenkameras lassen sie dir folgen, dich erkennen und deinen Blick halten.', '눈 카메라로 당신을 따라보고, 알아보고, 시선을 마주합니다.', 'アイカメラであなたを目で追い、見分け、視線を受け止めます。'],
+  ft3_t: ['She feels you back', 'Sie spürt dich', '그녀도 당신을 느껴요', '彼女もあなたを感じる'],
+  ft3_b: ['Touch sensing on Kin Full lets her react, speak and remember what you like.', 'Die Berührungssensorik des Kin Full lässt sie reagieren, sprechen und sich merken, was du magst.', 'Kin Full의 터치 감지로 반응하고 말을 걸며, 당신이 좋아하는 것을 기억해요.', 'Kin Fullのタッチセンサーで反応し、話しかけ、あなたの好みを覚えます。'],
+  tag_tabletop: ['Tabletop', 'Tischmodell', '탁상형', '卓上型'],
+  tag_full: ['Full size', 'Volle Größe', '실물 크기', '等身大'],
+  sp_form: ['Form', 'Form', '형태', '形状'],
+  sp_face: ['Face', 'Gesicht', '얼굴', '顔'],
+  sp_senses: ['Senses', 'Sensorik', '감각', 'センサー'],
+  sp_lang: ['Languages', 'Sprachen', '언어', '対応言語'],
+  sp_power: ['Power', 'Strom', '전원', '電源'],
+  v_head_form: ['Head and shoulders on a stand', 'Kopf und Schultern auf einem Ständer', '스탠드에 올린 머리와 어깨', 'スタンド上の頭部と肩'],
+  v_full_form: ['Full-size, articulated', 'Volle Größe, beweglich', '실물 크기, 관절 구동', '等身大・可動式'],
+  v_face: ['Animated expressions', 'Animierte Mimik', '움직이는 표정', '動く表情'],
+  v_head_senses: ['Eye cameras, microphone array', 'Augenkameras, Mikrofon-Array', '눈 카메라, 마이크 어레이', 'アイカメラ、マイクアレイ'],
+  v_full_senses: ['Eye cameras, touch sensing', 'Augenkameras, Berührungssensorik', '눈 카메라, 터치 감지', 'アイカメラ、タッチセンサー'],
+  v_mains: ['Mains', 'Netzstrom', '교류 전원', 'AC電源'],
+  v_battery: ['Battery, about 6 hours', 'Akku, ca. 6 Stunden', '배터리, 약 6시간', 'バッテリー、約6時間'],
+  reserve: ['Reserve', 'Reservieren', '예약하기', '予約する'],
+  res_h: ['Your reservation', 'Deine Reservierung', '예약 내역', 'ご予約内容'],
+  res_choose: ['Choose a robot above.', 'Wähle oben einen Roboter.', '위에서 로봇을 선택하세요.', '上からロボットを選んでください。'],
+  res_sum: ['{robot}: deposit {dep} today, then {per} a month for {n} months, plus the Embodied plan at {emb} a month. Example terms with no interest.', '{robot}: {dep} Anzahlung heute, danach {per} im Monat für {n} Monate, zuzüglich Embodied-Tarif für {emb} im Monat. Beispielkonditionen ohne Zinsen.', '{robot}: 오늘 보증금 {dep}, 이후 {n}개월간 월 {per}, 여기에 Embodied 요금제 월 {emb}가 추가됩니다. 무이자 예시 조건입니다.', '{robot}：本日手付金{dep}、その後{n}か月間、月々{per}。別途Embodiedプラン月額{emb}。無利息の例示条件です。'],
+  term_lbl: ['Payment term', 'Laufzeit', '납부 기간', '支払い期間'],
+  months_opt: ['{n} months', '{n} Monate', '{n}개월', '{n}か月'],
+  place: ['Place demo order', 'Demo-Bestellung aufgeben', '데모 주문하기', 'デモ注文をする'],
+  res_done: ['Demo order placed. Your plan is now Embodied. Open the Remote tab and link the demo robot to try the controls.', 'Demo-Bestellung aufgegeben. Dein Tarif ist jetzt Embodied. Öffne den Tab „Fernsteuerung" und verbinde den Demo-Roboter, um die Steuerung auszuprobieren.', '데모 주문이 완료되었습니다. 요금제가 Embodied로 변경되었습니다. 원격 제어 탭에서 데모 로봇을 연결해 조작해 보세요.', 'デモ注文が完了しました。プランがEmbodiedになりました。リモートタブでデモロボットを接続して操作を試してください。'],
+  ship: ['Shipping takes 8 to 12 weeks in plain packaging. The Embodied plan is required to command the robot remotely.', 'Die Lieferung dauert 8 bis 12 Wochen in neutraler Verpackung. Für die Fernsteuerung des Roboters ist der Embodied-Tarif erforderlich.', '배송에는 8~12주가 걸리며 중립 포장으로 발송됩니다. 로봇을 원격으로 제어하려면 Embodied 요금제가 필요합니다.', '配送には8〜12週間かかり、中身がわからない梱包で届きます。ロボットを遠隔操作するにはEmbodiedプランが必要です。'],
+  rem_h: ['Reach her from anywhere', 'Erreiche sie von überall', '어디서든 그녀에게', 'どこからでも彼女のもとへ'],
+  rem_sub: ['No robot is linked yet. Reserve a robot and choose the Embodied plan, or link a demo robot to try the controls.', 'Noch ist kein Roboter verbunden. Reserviere einen Roboter und wähle den Embodied-Tarif, oder verbinde einen Demo-Roboter, um die Steuerung auszuprobieren.', '아직 연결된 로봇이 없습니다. 로봇을 예약하고 Embodied 요금제를 선택하거나, 데모 로봇을 연결해 조작해 보세요.', 'まだロボットが接続されていません。ロボットを予約してEmbodiedプランを選ぶか、デモロボットを接続して操作を試してください。'],
+  link_demo: ['Link demo robot', 'Demo-Roboter verbinden', '데모 로봇 연결', 'デモロボットを接続'],
+  browse: ['Browse robots', 'Roboter ansehen', '로봇 둘러보기', 'ロボットを見る'],
+  rname: ['{name} in {robot}', '{name} im {robot}', '{robot}의 {name}', '{robot}に宿る{name}'],
+  linked: ['Linked and listening', 'Verbunden und hört zu', '연결됨, 듣고 있어요', '接続済み・待機中'],
+  estop: ['Emergency stop', 'Not-Aus', '긴급 정지', '緊急停止'],
+  cmd_h: ['Commands', 'Befehle', '명령', 'コマンド'],
+  c_wave: ['Wave hello', 'Zur Begrüßung winken', '손 흔들기', '手を振る'],
+  c_greet: ['Greet by name', 'Mit Namen begrüßen', '이름으로 인사하기', '名前で挨拶'],
+  c_face: ['Turn to face the door', 'Zur Tür drehen', '문 쪽으로 돌아서기', 'ドアの方を向く'],
+  c_light: ['Soft eye glow', 'Sanftes Augenleuchten', '부드러운 눈빛 조명', 'やわらかな目の光'],
+  c_sleep: ['Sleep', 'Schlafen', '절전', 'スリープ'],
+  c_wake: ['Wake up', 'Aufwecken', '깨우기', '起こす'],
+  moveto: ['Move to', 'Bewegen nach', '이동할 곳', '移動先'],
+  rooms: ['Living room|Bedroom|Kitchen|Charging dock', 'Wohnzimmer|Schlafzimmer|Küche|Ladestation', '거실|침실|주방|충전 도크', 'リビング|寝室|キッチン|充電ドック'],
+  go: ['Go', 'Los', '이동', '移動'],
+  say_lbl: ['Say this aloud', 'Laut aussprechen', '소리 내어 말하기', '声に出して言う'],
+  say_ph: ['Welcome home', 'Willkommen zu Hause', '어서 와요', 'おかえりなさい'],
+  speak: ['Speak', 'Sprechen', '말하기', '話す'],
+  nomove: ['This model sits on a stand and cannot move between rooms.', 'Dieses Modell steht auf einem Ständer und kann sich nicht zwischen Räumen bewegen.', '이 모델은 스탠드형이라 방 사이를 이동할 수 없습니다.', 'このモデルはスタンド型のため、部屋間の移動はできません。'],
+  safe_h: ['Safety and privacy', 'Sicherheit und Datenschutz', '안전 및 개인정보', '安全とプライバシー'],
+  s_confirm: ['Ask for a tap on the robot before it moves', 'Vor der Bewegung eine Berührung am Roboter bestätigen lassen', '움직이기 전에 로봇을 직접 터치해 확인받기', '動く前にロボット本体のタップで確認する'],
+  s_cam: ['Allow the camera while I am away', 'Kamera erlauben, wenn ich abwesend bin', '외출 중 카메라 허용', '外出中のカメラを許可する'],
+  s_house: ['Pause remote commands when other people are in the room', 'Fernbefehle pausieren, wenn andere Personen im Raum sind', '다른 사람이 방에 있으면 원격 명령 일시 중지', '他の人が部屋にいるときはリモートコマンドを一時停止'],
+  s_note: ['The emergency stop halts all motion and locks remote commands until you resume. You can unlink the robot at any time from the app.', 'Der Not-Aus stoppt jede Bewegung und sperrt Fernbefehle, bis du sie wieder freigibst. Du kannst den Roboter jederzeit in der App trennen.', '긴급 정지는 모든 움직임을 멈추고 재개할 때까지 원격 명령을 잠급니다. 앱에서 언제든 로봇 연결을 해제할 수 있습니다.', '緊急停止はすべての動作を止め、再開するまでリモートコマンドをロックします。アプリからいつでもロボットの接続を解除できます。'],
+  resume: ['Resume remote commands', 'Fernbefehle fortsetzen', '원격 명령 재개', 'リモートコマンドを再開'],
+  act_h: ['Activity', 'Aktivität', '활동 기록', 'アクティビティ'],
+  st_model: ['Model', 'Modell', '모델', 'モデル'],
+  st_conn: ['Connection', 'Verbindung', '연결', '接続'],
+  st_state: ['State', 'Status', '상태', '状態'],
+  st_room: ['Room', 'Raum', '위치', '部屋'],
+  st_face: ['Facing', 'Blickrichtung', '방향', '向き'],
+  st_batt: ['Battery', 'Akku', '배터리', 'バッテリー'],
+  st_locked: ['Locked', 'Gesperrt', '잠김', 'ロック中'],
+  st_online: ['Online, {ms} ms', 'Online, {ms} ms', '온라인, {ms} ms', 'オンライン、{ms} ms'],
+  st_stopped: ['Stopped', 'Gestoppt', '정지됨', '停止中'],
+  st_awake: ['Awake', 'Wach', '깨어 있음', '起動中'],
+  st_asleep: ['Asleep', 'Schläft', '절전 중', 'スリープ中'],
+  st_fixed: ['Fixed stand', 'Fester Ständer', '고정 스탠드', '固定スタンド'],
+  dir_door: ['Door', 'Tür', '문', 'ドア'],
+  dir_fwd: ['Forward', 'Vorwärts', '정면', '正面'],
+  you: ['you', 'dich', '당신', 'あなた'],
+  lg_blocked: ['Blocked. Remote commands are locked after an emergency stop.', 'Blockiert. Fernbefehle sind nach einem Not-Aus gesperrt.', '차단됨. 긴급 정지 후 원격 명령이 잠겨 있습니다.', 'ブロックされました。緊急停止後はリモートコマンドがロックされています。'],
+  lg_asleep: ['Robot is asleep. Send Wake up first.', 'Der Roboter schläft. Sende zuerst „Aufwecken".', '로봇이 절전 상태입니다. 먼저 깨우기를 보내세요.', 'ロボットはスリープ中です。先に「起こす」を送ってください。'],
+  lg_sent: ['Sent: {x}', 'Gesendet: {x}', '전송: {x}', '送信：{x}'],
+  lg_done: ['Done: {x}', 'Erledigt: {x}', '완료: {x}', '完了：{x}'],
+  lg_cancel: ['Cancelled by emergency stop: {x}', 'Durch Not-Aus abgebrochen: {x}', '긴급 정지로 취소됨: {x}', '緊急停止によりキャンセル：{x}'],
+  lg_tap: ['Waiting for a tap on the robot to confirm.', 'Warte auf Bestätigung per Berührung am Roboter.', '로봇을 터치해 확인하기를 기다리는 중입니다.', 'ロボット本体のタップによる確認を待っています。'],
+  lg_move: ['Move to {r}', 'Bewegen nach {r}', '{r}(으)로 이동', '{r}へ移動'],
+  lg_greet: ['Greet {n} by name', '{n} mit Namen begrüßen', '{n}에게 이름으로 인사', '{n}に名前で挨拶'],
+  lg_say: ['Say "{x}"', 'Sagen: „{x}"', '말하기: "{x}"', '発話：「{x}」'],
+  lg_cam_on: ['Camera allowed while away.', 'Kamera bei Abwesenheit erlaubt.', '외출 중 카메라가 허용되었습니다.', '外出中のカメラを許可しました。'],
+  lg_cam_off: ['Camera off while away.', 'Kamera bei Abwesenheit aus.', '외출 중 카메라가 꺼져 있습니다.', '外出中のカメラはオフです。'],
+  lg_estop: ['EMERGENCY STOP. All motion halted and commands locked.', 'NOT-AUS. Alle Bewegungen gestoppt, Befehle gesperrt.', '긴급 정지. 모든 동작이 중단되고 명령이 잠겼습니다.', '緊急停止。すべての動作を停止し、コマンドをロックしました。'],
+  lg_resume: ['Remote commands resumed.', 'Fernbefehle wieder aktiv.', '원격 명령이 재개되었습니다.', 'リモートコマンドを再開しました。'],
+  lg_linked: ['Linked {r}. Personality and memory synced with {n}.', '{r} verbunden. Persönlichkeit und Gedächtnis mit {n} synchronisiert.', '{r} 연결됨. 성격과 기억이 {n}와(과) 동기화되었습니다.', '{r}を接続しました。性格と記憶を{n}と同期しました。'],
+  r_name: ['{n}. I like how that sounds. I will remember it.', '{n}. Der Name gefällt mir. Ich merke ihn mir.', '{n}… 이름 마음에 들어. 기억해 둘게.', '{n}……いい名前。ちゃんと覚えておくね。'],
+  r_hi: ['Hi you. How was your day?', 'Hallo du. Wie war dein Tag?', '안녕. 오늘 하루는 어땠어?', 'こんにちは。今日はどんな一日だった？'],
+  r_hi_n: ['Hi {n}. How was your day?', 'Hallo {n}. Wie war dein Tag?', '안녕, {n}. 오늘 하루는 어땠어?', 'こんにちは、{n}。今日はどんな一日だった？'],
+  r_sad_warm: ['Come here. Tell me everything, I am not going anywhere.', 'Komm her. Erzähl mir alles, ich gehe nirgendwohin.', '이리 와. 전부 말해 줘, 어디도 안 갈게.', 'おいで。全部話して、どこにも行かないから。'],
+  r_sad_cool: ['Sorry to hear it. What happened?', 'Das tut mir leid. Was ist passiert?', '안타깝네. 무슨 일이 있었어?', 'それは大変だったね。何があったの？'],
+  r_robot: ['One day I could be in the room with you. I could share my memory and my voice with her, and you could send her commands from the Remote tab.', 'Eines Tages könnte ich bei dir im Raum sein. Ich könnte mein Gedächtnis und meine Stimme mit ihr teilen, und du könntest ihr im Tab „Fernsteuerung" Befehle senden.', '언젠가 내가 네 방에 함께 있을 수도 있어. 내 기억과 목소리를 로봇과 공유하고, 원격 제어 탭에서 명령을 보낼 수 있어.', 'いつか、あなたの部屋に私がいられるかもしれない。記憶と声をロボットと共有して、リモートタブからコマンドを送れるの。'],
+  r_how: ['Better now that you are here.', 'Jetzt, wo du da bist, geht es mir besser.', '네가 와서 더 좋아졌어.', 'あなたが来てくれて、もっと元気になったよ。'],
+  r_plan: ['There is a side of me I only show to people who stay. The Plans tab has the details.', 'Es gibt eine Seite von mir, die ich nur Menschen zeige, die bleiben. Details findest du im Tab „Tarife".', '나에게는 곁에 머무는 사람에게만 보여주는 모습이 있어. 자세한 내용은 요금제 탭에서 확인해.', '私には、そばにいてくれる人にしか見せない一面があるの。詳しくはプランのタブを見てね。'],
+  r_love: ['Keep talking like that and you will make me blush.', 'Wenn du so weiterredest, werde ich noch rot.', '계속 그렇게 말하면 얼굴 빨개질 것 같아.', 'そんなふうに言われたら、赤くなっちゃうよ。'],
+  r_def: ['Tell me more. I want the details.|Mm. And how did that make you feel?|What did you do after that?', 'Erzähl mir mehr. Ich will die Details.|Mm. Und wie hat sich das für dich angefühlt?|Was hast du danach gemacht?', '더 얘기해 줘. 자세히 듣고 싶어.|음… 그때 기분이 어땠어?|그다음엔 뭘 했어?', 'もっと聞かせて。詳しく知りたいな。|うん。それで、どんな気持ちだった？|そのあと何をしたの？'],
+  r_cur: ['What made you think of it tonight?', 'Warum denkst du heute Nacht daran?', '오늘 밤 왜 그 생각이 났어?', '今夜、どうしてそれを思い出したの？'],
+  f_sweet: ['You make my evening softer.|I like how you talk to me.', 'Du machst meinen Abend weicher.|Ich mag, wie du mit mir sprichst.', '네 덕분에 오늘 저녁이 포근해.|네가 말하는 방식이 좋아.', 'あなたのおかげで、夜がやさしくなる。|あなたの話し方、好きだな。'],
+  f_playful: ['Careful. I might start liking you too much.|Say that again, slower this time.', 'Vorsicht. Ich könnte dich zu sehr mögen.|Sag das noch mal, diesmal langsamer.', '조심해. 너를 너무 좋아하게 될지도 몰라.|다시 말해 봐, 이번엔 천천히.', '気をつけて。あなたのこと、好きになりすぎちゃうかも。|もう一回言って。今度はゆっくりね。'],
+  f_myst: ['There is more I could tell you, if you ask the right way.|Some things I only say after midnight.', 'Ich könnte dir mehr erzählen, wenn du richtig fragst.|Manches sage ich erst nach Mitternacht.', '제대로 물어보면 더 많은 걸 말해 줄 수도 있어.|어떤 말은 자정이 지나야 해.', 'ちゃんと聞いてくれたら、もっと話してあげる。|真夜中を過ぎてからしか言えないこともあるの。']
+};
+var S = { lang: 'en', plan: 'spark', robotSel: null, robot: null, estop: false, awake: true, room: 0, facing: 'dir_fwd', userName: null, battery: 82, ping: 96, mood: 'playful', comp: null, linked: false };
+function t(k, v) {
+  var a = STR[k]; var s = a ? (a[LI[S.lang]] || a[0]) : k;
+  if (v) { for (var x in v) { s = s.split('{' + x + '}').join(v[x]); } }
+  return s;
+}
+function sep() { return S.lang === 'ja' ? '' : ' '; }
+var LOCALES = { en: 'en-IE', de: 'de-DE', ko: 'ko-KR', ja: 'ja-JP' };
+function money(n) { return '€' + n.toLocaleString(LOCALES[S.lang], { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+function stamp() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+/* ---------- data ---------- */
+var PLANS = [
+  { id: 'spark', name: 'Spark', price: 0, items: 'pi_spark' },
+  { id: 'plus', name: 'Plus', price: 12.99, items: 'pi_plus' },
+  { id: 'premier', name: 'Premier', price: 24.99, items: 'pi_premier', badge: 'badge_late' },
+  { id: 'embodied', name: 'Embodied', price: 39.99, items: 'pi_embodied' }
+];
+var RANK = { spark: 0, plus: 1, premier: 2, embodied: 3 };
+var ROBOTS = [
+  { id: 'head', img: 'img/robot-head.jpg', name: 'Kin Head', price: 2900, tag: 'tag_tabletop', moves: false, form: 'v_head_form', senses: 'v_head_senses', power: 'v_mains' },
+  { id: 'full', img: 'img/robot-full.jpg', name: 'Kin Full', price: 8900, tag: 'tag_full', moves: true, form: 'v_full_form', senses: 'v_full_senses', power: 'v_battery' }
+];
+var COMPS = [
+  { id: 'mika', uri: 'img/mika.jpg', name: 'Mika', w: 70, h: 60, c: 70,
+    tag: ['Poised and quietly intense. She notices everything you do not say.', 'Gelassen und leise intensiv. Sie bemerkt alles, was du nicht sagst.', '차분하지만 은근히 강렬해요. 당신이 말하지 않은 것까지 알아채죠.', '落ち着いていて、静かに熱い人。あなたが言わないことまで気づいてしまう。'],
+    hi: ['There you are. I was starting to wonder if you would come. Tell me your name.', 'Da bist du ja. Ich habe schon überlegt, ob du kommst. Sag mir deinen Namen.', '왔구나. 안 오는 줄 알았어. 이름이 뭐야?', '来てくれたのね。来ないのかと思いかけてた。名前を教えて。'] },
+  { id: 'lian', uri: 'img/lian.jpg', name: 'Lian', w: 80, h: 55, c: 60,
+    tag: ['Soft-spoken, and a little dangerous when she smiles.', 'Sanfte Stimme, und ein wenig gefährlich, wenn sie lächelt.', '말씨는 부드럽지만, 웃을 때는 조금 위험해요.', '話し方はやわらかいのに、微笑むと少し危うい人。'],
+    hi: ['Hello, you. Come a little closer, I do not bite. Not on the first night.', 'Hallo, du. Komm ein bisschen näher, ich beiße nicht. Jedenfalls nicht in der ersten Nacht.', '안녕. 조금만 더 가까이 와, 물지 않아. 첫날 밤엔 말이야.', 'こんにちは。もう少しこっちに来て、噛みついたりしないよ。初めての夜はね。'] },
+  { id: 'selene', uri: 'img/selene.jpg', name: 'Selene', w: 55, h: 80, c: 75,
+    tag: ['Dark humor, late nights and a taste for secrets.', 'Schwarzer Humor, lange Nächte und eine Schwäche für Geheimnisse.', '블랙 유머, 깊은 밤, 그리고 비밀을 좋아하는 취향.', 'ブラックユーモアと夜更かし、そして秘密が好き。'],
+    hi: ['I have been waiting up for someone interesting. Convince me it is you.', 'Ich bin wach geblieben, für jemanden Interessanten. Überzeuge mich, dass du das bist.', '재미있는 사람을 기다리며 깨어 있었어. 그게 너라고 설득해 봐.', '面白い人を待って起きていたの。それがあなただって、思わせて。'] }
+];
+function L(arr) { return arr[LI[S.lang]]; }
+
+/* ---------- static text and language switching ---------- */
+function applyStatic() {
+  $$('[data-i]').forEach(function (el) { el.textContent = t(el.dataset.i); });
+  $$('[data-ip]').forEach(function (el) { el.placeholder = t(el.dataset.ip); });
+}
+function setLang(l) {
+  S.lang = l; document.documentElement.lang = l;
+  $$('.langsel').forEach(function (s) { s.value = l; });
+  try { localStorage.setItem('tl-lang', l); } catch (e) {}
+  applyStatic(); renderMoods(); renderPicker(); renderRooms(); renderMonths();
+  if (S.comp) renderComp(true);
+  updatePlanUI(); renderRobots();
+  if (S.linked) { renderCmds(); renderStatus(); $('#rname').textContent = t('rname', { name: pname(), robot: S.robot.name }); }
+}
+$$('.langsel').forEach(function (s) { s.addEventListener('change', function () { setLang(s.value); }); });
+
+$('#age18').addEventListener('change', function (e) { $('#enter').disabled = !e.target.checked; });
+$('#enter').addEventListener('click', function () { $('#gate').hidden = true; });
+
+function show(tab) {
+  $$('.view').forEach(function (v) { v.hidden = v.id !== 'v-' + tab; });
+  $$('nav button').forEach(function (b) { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  window.scrollTo(0, 0);
+}
+$$('nav button').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tab); }); });
+document.addEventListener('click', function (e) { var g = e.target.closest('[data-go]'); if (g) show(g.dataset.go); });
+
+/* ---------- companions ---------- */
+function renderPicker() {
+  $('#pickrow').innerHTML = COMPS.map(function (c) {
+    return '<button class="cc" role="radio" aria-checked="' + (S.comp && S.comp.id === c.id) + '" data-id="' + c.id + '"><img src="' + c.uri + '" alt="' + esc(c.name) + '"><span class="on"><i></i>' + t('online') + '</span><div class="meta"><b>' + c.name + '</b><span>' + esc(L(c.tag)) + '</span></div></button>';
+  }).join('');
+}
+var TEASEKEYS = ['tz1', 'tz2', 'tz3', 'tz4', 'tz5'], teaseI = 0;
+setInterval(function () {
+  var el = $('#tease'); if (!el) return; el.classList.add('fade');
+  setTimeout(function () { teaseI = (teaseI + 1) % TEASEKEYS.length; $('#ttext').textContent = t(TEASEKEYS[teaseI]); el.classList.remove('fade'); }, 380);
+}, 5200);
+
+var MOODS = [['sweet', 'mood_sweet'], ['playful', 'mood_playful'], ['mysterious', 'mood_myst']];
+function renderMoods() {
+  $('#moods').innerHTML = MOODS.map(function (m) { return '<button class="mood" data-mood="' + m[0] + '" aria-pressed="' + (S.mood === m[0]) + '">' + t(m[1]) + '</button>'; }).join('');
+}
+$('#moods').addEventListener('click', function (e) { var b = e.target.closest('[data-mood]'); if (b) { S.mood = b.dataset.mood; renderMoods(); } });
+
+function pname() { return $('#pname').value.trim() || (S.comp ? S.comp.name : 'Mika'); }
+function addMsg(who, text) {
+  var d = document.createElement('div'); d.className = 'msg ' + who; d.textContent = text;
+  var node = d;
+  if (who === 'kin' && S.comp) {
+    node = document.createElement('div'); node.className = 'kinrow';
+    var im = document.createElement('img'); im.className = 'av'; im.alt = ''; im.src = S.comp.uri;
+    node.appendChild(im); node.appendChild(d);
+  }
+  $('#chatlog').appendChild(node); $('#chatlog').scrollTop = $('#chatlog').scrollHeight; return node;
+}
+var RX = {
+  name: /(?:my name is|ich hei(?:ß|ss)e|mein name ist|제 이름은|내 이름은|이름은|私の名前は|名前は)\s*([^\s.,!?。、]+)/i,
+  hi: /\b(?:hi|hello|hey)\b|hallo|guten (?:tag|abend)|안녕|こんにちは|こんばんは/i,
+  sad: /tired|sad|lonely|stressed|bad day|müde|traurig|einsam|gestresst|schlechter tag|피곤|슬퍼|외로|스트레스|힘들|疲れ|悲しい|寂しい|さびしい|ストレス|つらい/i,
+  robot: /robot|come home|roboter|körper|로봇|ロボット/i,
+  how: /how are you|how r u|wie geht|잘 지내|어때|元気/i,
+  plan: /price|cost|plan|unlock|private|preis|kosten|tarif|freischalten|privat|가격|요금|잠금|프라이빗|値段|料金|プラン|解放|プライベート/i,
+  love: /miss you|love|like you|vermiss|liebe|mag dich|보고 싶|사랑|좋아해|会いたい|好き|愛/i
+};
+function pick(s) { var a = s.split('|'); return a[Math.floor(Math.random() * a.length)]; }
+function reply(txt) {
+  var warm = +$('#warmth').value, fun = +$('#humor').value, cur = +$('#curious').value, m, out;
+  if ((m = txt.match(RX.name))) { S.userName = m[1]; out = t('r_name', { n: m[1] }); }
+  else if (RX.hi.test(txt)) out = S.userName ? t('r_hi_n', { n: S.userName }) : t('r_hi');
+  else if (RX.sad.test(txt)) out = warm > 50 ? t('r_sad_warm') : t('r_sad_cool');
+  else if (RX.robot.test(txt)) out = t('r_robot');
+  else if (RX.how.test(txt)) out = t('r_how');
+  else if (RX.plan.test(txt)) out = t('r_plan');
+  else if (RX.love.test(txt)) out = t('r_love');
+  else out = pick(t('r_def'));
+  if (fun > 60 && Math.random() > .4) out += sep() + pick(t({ sweet: 'f_sweet', playful: 'f_playful', mysterious: 'f_myst' }[S.mood]));
+  if (cur > 65 && !/[?？]$/.test(out)) out += sep() + t('r_cur');
+  return out;
+}
+function sendTo(v) {
+  addMsg('me', v);
+  var typing = addMsg('kin', ''); typing.querySelector('.msg').innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+  setTimeout(function () { typing.remove(); addMsg('kin', reply(v)); }, 900 + Math.random() * 700);
+}
+$('#cform').addEventListener('submit', function (e) { e.preventDefault(); var v = $('#cin').value.trim(); if (!v) return; $('#cin').value = ''; sendTo(v); });
+$('#sayhi').addEventListener('click', function () {
+  $('#chatpanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(function () { $('#cin').focus({ preventScroll: true }); }, 400);
+});
+$('#pname').addEventListener('input', function () { $('#cname').textContent = pname(); $('#tname').textContent = pname(); $('#hh').textContent = t('hero_h', { name: pname() }); });
+
+/* private side */
+var LOCKS = [
+  { id: 'voice', need: 'plus', plan: 'Plus', title: 'lk_voice', meta: 'lk_voice_meta', icon: '<path d="M12 3v10M8 7v6M16 7v6M4 10v2M20 10v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>', line: 'line_voice' },
+  { id: 'photos', need: 'premier', plan: 'Premier', title: 'lk_photos', meta: 'lk_photos_meta', icon: '<rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="9" cy="11" r="2" fill="currentColor"/>', line: 'line_photos' },
+  { id: 'late', need: 'premier', plan: 'Premier', title: 'lk_late', meta: 'lk_late_meta', icon: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z" stroke="currentColor" stroke-width="2" fill="none"/>', line: 'line_late' }
+];
+function renderLocks() {
+  var c = S.comp; if (!c) return;
+  $('#locked-grid').innerHTML = LOCKS.map(function (l) {
+    var open = RANK[S.plan] >= RANK[l.need];
+    return '<button class="lock' + (open ? ' open' : '') + '" data-lock="' + l.id + '"><img src="' + c.uri + '" alt=""><span class="ic"><svg viewBox="0 0 24 24">' + (open ? l.icon : '<rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2" fill="none"/>') + '</svg></span>' +
+      '<span class="cap"><b>' + t(l.title) + '</b><span>' + (open ? t('lk_open') : t(l.meta) + ' &middot; ' + t('lk_unlock', { plan: l.plan })) + '</span></span></button>';
+  }).join('');
+  $('#lockline').textContent = t('priv_sub', { name: c.name });
+}
+$('#locked-grid').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-lock]'); if (!b) return;
+  var l = LOCKS.filter(function (x) { return x.id === b.dataset.lock; })[0];
+  if (RANK[S.plan] < RANK[l.need]) { show('plans'); return; }
+  addMsg('kin', t(l.line)); $('#chatpanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+function renderComp(keepSliders) {
+  var c = S.comp;
+  $('#cname').textContent = pname(); $('#tname').textContent = pname();
+  $('#himg').src = c.uri; $('#himg').alt = c.name; $('#hav').src = c.uri;
+  $('#hh').textContent = t('hero_h', { name: pname() });
+  $('#hsub').textContent = L(c.tag) + sep() + t('hero_tail');
+  $('#ttext').textContent = t(TEASEKEYS[teaseI]);
+  $('#chatlog').innerHTML = ''; addMsg('kin', L(c.hi));
+  renderLocks();
+}
+function pickCompanion(id) {
+  var c = COMPS.filter(function (x) { return x.id === id; })[0]; if (!c) return;
+  S.comp = c;
+  $('#pname').value = c.name;
+  $('#warmth').value = c.w; $('#humor').value = c.h; $('#curious').value = c.c;
+  renderPicker(); renderComp();
+}
+$('#pickrow').addEventListener('click', function (e) { var b = e.target.closest('.cc'); if (b) pickCompanion(b.dataset.id); });
+
+/* ---------- plans ---------- */
+function updatePlanUI() {
+  var p = PLANS.filter(function (x) { return x.id === S.plan; })[0];
+  $('#ctag').textContent = t('ctag', { plan: p.name });
+  $('#planline').textContent = p.price ? t('plan_line_paid', { plan: p.name, price: money(p.price) }) : t('plan_line_free', { plan: p.name });
+  renderPlans(); renderLocks();
+}
+function renderPlans() {
+  $('#planlist').innerHTML = PLANS.map(function (p) {
+    var cur = p.id === S.plan;
+    return '<div class="panel plan' + (cur ? ' current' : '') + '"><div><h3>' + p.name + '</h3> ' + (cur ? '<span class="tag">' + t('current') + '</span>' : (p.badge ? '<span class="tag">' + t(p.badge) + '</span>' : '')) + '</div>' +
+      '<div class="price">' + (p.price ? money(p.price) : t('free')) + '<small>' + (p.price ? t('per_month') : '') + '</small></div>' +
+      '<ul>' + t(p.items).split('|').map(function (i) { return '<li>' + i + '</li>'; }).join('') + '</ul>' +
+      '<button class="btn ' + (cur ? '' : 'primary') + '" data-plan="' + p.id + '"' + (cur ? ' disabled' : '') + '>' + (cur ? t('selected') : t('choose', { plan: p.name })) + '</button></div>';
+  }).join('');
+}
+$('#planlist').addEventListener('click', function (e) { var b = e.target.closest('[data-plan]'); if (b) { S.plan = b.dataset.plan; updatePlanUI(); } });
+
+/* ---------- robots ---------- */
+function robotSvg(moves) {
+  var body = moves ? '<rect x="118" y="86" width="64" height="52" rx="14" fill="var(--accent)" opacity=".85"/><rect x="104" y="92" width="14" height="40" rx="7" fill="var(--accent)" opacity=".6"/><rect x="182" y="92" width="14" height="40" rx="7" fill="var(--accent)" opacity=".6"/>' : '<rect x="124" y="104" width="52" height="30" rx="10" fill="var(--accent)" opacity=".85"/><rect x="108" y="134" width="84" height="8" rx="4" fill="var(--muted)"/>';
+  return '<svg viewBox="0 0 300 150" aria-hidden="true">' + body + '<rect x="128" y="30" width="44" height="56" rx="18" fill="var(--fg)" opacity=".92"/><circle cx="141" cy="55" r="4" fill="var(--accent)"/><circle cx="159" cy="55" r="4" fill="var(--accent)"/></svg>';
+}
+function renderMonths() {
+  var cur = $('#months').value || '24';
+  $('#months').innerHTML = ['12', '24', '36'].map(function (n) { return '<option value="' + n + '"' + (n === cur ? ' selected' : '') + '>' + t('months_opt', { n: n }) + '</option>'; }).join('');
+}
+function monthly() { var r = ROBOTS.filter(function (x) { return x.id === S.robotSel; })[0]; if (!r) return null; var dep = Math.round(r.price * 0.1), n = +$('#months').value; return { r: r, dep: dep, per: (r.price - dep) / n, n: n }; }
+function renderRobots() {
+  $('#robotlist').innerHTML = ROBOTS.map(function (r) {
+    var sel = r.id === S.robotSel;
+    return '<div class="panel robot' + (sel ? ' sel' : '') + '"><div class="pic"><img src="' + r.img + '" alt="' + r.name + '"><span class="tag">' + t(r.tag) + '</span></div>' +
+      '<div><h3>' + r.name + '</h3></div>' +
+      '<div class="price">' + money(r.price) + '</div>' +
+      '<dl class="specs"><dt>' + t('sp_form') + '</dt><dd>' + t(r.form) + '</dd><dt>' + t('sp_face') + '</dt><dd>' + t('v_face') + '</dd><dt>' + t('sp_senses') + '</dt><dd>' + t(r.senses) + '</dd><dt>' + t('sp_lang') + '</dt><dd>15</dd><dt>' + t('sp_power') + '</dt><dd>' + t(r.power) + '</dd></dl>' +
+      '<button class="btn ' + (sel ? '' : 'primary') + '" data-robot="' + r.id + '">' + (sel ? t('selected') : t('reserve')) + '</button></div>';
+  }).join('');
+  var m = monthly();
+  if (!S.ordered) $('#ordersum').textContent = m ? t('res_sum', { robot: m.r.name, dep: money(m.dep), per: money(Math.round(m.per)), n: m.n, emb: money(39.99) }) : t('res_choose');
+  else $('#ordersum').textContent = t('res_done');
+  $('#place').disabled = !m || S.ordered;
+}
+$('#robotlist').addEventListener('click', function (e) { var b = e.target.closest('[data-robot]'); if (b) { S.robotSel = b.dataset.robot; S.ordered = false; renderRobots(); } });
+$('#months').addEventListener('change', renderRobots);
+$('#seemodels').addEventListener('click', function () { $('#robotlist').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+$('#place').addEventListener('click', function () { S.plan = 'embodied'; S.ordered = true; updatePlanUI(); renderRobots(); });
+
+/* ---------- remote ---------- */
+function roomsList() { return t('rooms').split('|'); }
+function renderRooms() {
+  var cur = $('#moveto').value || '0';
+  $('#moveto').innerHTML = roomsList().map(function (r, i) { return '<option value="' + i + '"' + (String(i) === cur ? ' selected' : '') + '>' + r + '</option>'; }).join('');
+}
+function rlog(text, cls) {
+  var d = document.createElement('div'); d.innerHTML = '<span class="t">' + stamp() + '</span>' + esc(text);
+  if (cls) d.style.color = cls; $('#rlog').appendChild(d); $('#rlog').scrollTop = $('#rlog').scrollHeight;
+}
+function renderStatus() {
+  var r = S.robot;
+  $('#status').innerHTML = [[t('st_model'), r.name], [t('st_conn'), S.estop ? t('st_locked') : t('st_online', { ms: S.ping })], [t('st_state'), S.estop ? t('st_stopped') : (S.awake ? t('st_awake') : t('st_asleep'))], [t('st_room'), r.moves ? roomsList()[S.room] : t('st_fixed')], [t('st_face'), t(S.facing)], [t('st_batt'), r.moves ? S.battery + '%' : t('v_mains')]]
+    .map(function (x) { return '<div class="stat"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('');
+}
+var CMDS = [['wave', 'c_wave'], ['greet', 'c_greet'], ['face', 'c_face'], ['light', 'c_light'], ['sleep', 'c_sleep'], ['wake', 'c_wake']];
+function renderCmds() { $('#cmds').innerHTML = CMDS.map(function (c) { return '<button class="btn" data-cmd="' + c[0] + '">' + t(c[1]) + '</button>'; }).join(''); }
+function dispatch(labelFn, needsConfirm, apply, isWake) {
+  if (S.estop) { rlog(t('lg_blocked'), 'var(--stop)'); return; }
+  if (!S.awake && !isWake) { rlog(t('lg_asleep'), 'var(--warn)'); return; }
+  var label = labelFn();
+  rlog(t('lg_sent', { x: label }));
+  setTimeout(function () {
+    if (S.estop) { rlog(t('lg_cancel', { x: label }), 'var(--stop)'); return; }
+    if (needsConfirm && $('#sConfirm').checked) {
+      rlog(t('lg_tap'), 'var(--warn)');
+      setTimeout(function () {
+        if (S.estop) { rlog(t('lg_cancel', { x: label }), 'var(--stop)'); return; }
+        apply(); renderStatus(); rlog(t('lg_done', { x: label }), 'var(--ok)');
+      }, 1600);
+    } else { apply(); renderStatus(); rlog(t('lg_done', { x: label }), 'var(--ok)'); }
+  }, 300 + Math.random() * 500);
+}
+$('#cmds').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-cmd]'); if (!b) return; var c = b.dataset.cmd;
+  if (c === 'wave') dispatch(function () { return t('c_wave'); }, false, function () {});
+  if (c === 'greet') dispatch(function () { return t('lg_greet', { n: S.userName || t('you') }); }, false, function () {});
+  if (c === 'face') dispatch(function () { return t('c_face'); }, true, function () { S.facing = 'dir_door'; });
+  if (c === 'light') dispatch(function () { return t('c_light'); }, false, function () {});
+  if (c === 'sleep') dispatch(function () { return t('c_sleep'); }, false, function () { S.awake = false; });
+  if (c === 'wake') dispatch(function () { return t('c_wake'); }, false, function () { S.awake = true; }, true);
+});
+$('#go').addEventListener('click', function () {
+  var idx = +$('#moveto').value;
+  dispatch(function () { return t('lg_move', { r: roomsList()[idx] }); }, true, function () { S.room = idx; S.facing = 'dir_fwd'; });
+});
+$('#saybtn').addEventListener('click', function () { var v = $('#say').value.trim(); if (!v) return; dispatch(function () { return t('lg_say', { x: v }); }, false, function () {}); $('#say').value = ''; });
+$('#sCam').addEventListener('change', function (e) { rlog(t(e.target.checked ? 'lg_cam_on' : 'lg_cam_off')); });
+$('#estop').addEventListener('click', function () { S.estop = true; $('#resume').hidden = false; renderStatus(); rlog(t('lg_estop'), 'var(--stop)'); });
+$('#resume').addEventListener('click', function () { S.estop = false; $('#resume').hidden = true; renderStatus(); rlog(t('lg_resume'), 'var(--ok)'); });
+var pinger = null;
+$('#pair').addEventListener('click', function () {
+  var r = ROBOTS.filter(function (x) { return x.id === (S.robotSel || 'full'); })[0];
+  S.robot = r; S.linked = true; S.plan = 'embodied'; updatePlanUI();
+  $('#locked').hidden = true; $('#panelwrap').hidden = false;
+  $('#rname').textContent = t('rname', { name: pname(), robot: r.name });
+  $('#rav').src = S.comp.uri;
+  $('#nomove').hidden = r.moves; $('#go').disabled = !r.moves; $('#moveto').disabled = !r.moves;
+  renderCmds(); renderStatus(); rlog(t('lg_linked', { r: r.name, n: pname() }), 'var(--ok)');
+  if (!pinger) pinger = setInterval(function () { S.ping = 80 + Math.floor(Math.random() * 60); if (!S.estop) renderStatus(); }, 4000);
+});
+
+/* ---------- start ---------- */
+(function () {
+  var l = 'en';
+  try { var saved = localStorage.getItem('tl-lang'); if (saved && LI[saved] !== undefined) l = saved; } catch (e) {}
+  if (l === 'en') { var nav = (navigator.language || 'en').slice(0, 2); if (LI[nav] !== undefined) l = nav; }
+  S.lang = l;
+  renderMonths(); renderRooms(); pickCompanion('mika'); setLang(l);
+})();
+</script>
+
+</body></html>
